@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Garaje</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101218">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#101218;--panel:#1a1d26;--line:#2b303d;--tx:#eef1f6;--mut:#8a93a6;--ac:#19b5ff;--warn:#ffb020;--bad:#ff4d5e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Bahnschrift,"Segoe UI",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top,0) 0 calc(70px + env(safe-area-inset-bottom,0))}
+h1{margin:0;padding:14px 16px;font-size:22px;font-style:italic;font-weight:800;letter-spacing:.5px;border-bottom:3px solid var(--ac);transform:skewX(-6deg);transform-origin:left}
+main{max-width:760px;margin:0 auto;padding:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b0d12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;padding:14px 4px;background:none;border:0;color:var(--mut);font:inherit;font-weight:600;border-top:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--tx);border-top-color:var(--ac)}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ac);padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,textarea{background:#0f1117;color:var(--tx);border:1px solid var(--line);padding:10px;font:inherit;min-width:0;flex:1 1 140px}
+textarea{width:100%;min-height:90px;resize:vertical}
+.btn{background:var(--ac);color:#04121a;border:0;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;flex:0 0 auto}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:18px;padding:4px 8px}
+.x:hover{color:var(--bad)}
+.mut{color:var(--mut);font-size:13px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.big{font-size:34px;font-weight:800;font-style:italic}
+.bar{height:10px;background:var(--line);margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal b{color:var(--mut);font-size:12px;padding:4px 0}
+.cal button{aspect-ratio:1;background:#0f1117;border:1px solid var(--line);color:var(--tx);font:inherit;cursor:pointer;position:relative}
+.cal button.sel{border-color:var(--ac);background:#10283a}
+.cal button.today{color:var(--warn);font-weight:800}
+.cal button.ev::after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;background:var(--ac);border-radius:50%}
+.cd{font-size:22px;font-weight:800;color:var(--ac)}.cd.past{color:var(--bad)}
+.soon{display:inline-block;background:var(--warn);color:#241700;font-weight:800;padding:2px 8px;font-size:12px}
+@media (prefers-reduced-motion:no-preference){nav button{transition:color .15s}}
+</style>
+</head>
+<body>
+<h1>GARAJE</h1>
+<main>
+
+<section id="gastos" class="on">
+ <div class="card">
+  <div class="row"><input type="date" id="g-f" aria-label="Fecha"><input type="number" id="g-i" step="0.01" placeholder="Importe €" aria-label="Importe"></div>
+  <div class="row" style="margin-top:8px"><select id="g-c" aria-label="Categoría"></select><input id="g-d" list="g-dl" placeholder="Detalle (ej. Repsol, cambio de aceite)" aria-label="Detalle"><datalist id="g-dl"></datalist></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="g-add">Añadir gasto</button></div>
+ </div>
+ <div class="row" style="align-items:center;margin-bottom:8px"><select id="g-v" aria-label="Vista" style="flex:0 1 100px"><option value="m">Mes</option><option value="y">Año</option></select><input type="month" id="g-m" aria-label="Mes" style="flex:0 1 180px"><input type="number" id="g-y" min="2000" max="2100" aria-label="Año" style="flex:0 1 110px;display:none"><span class="mut" id="g-tl">Total del mes</span></div>
+ <div class="big" id="g-t">0,00 €</div>
+ <div id="g-bars" style="margin:10px 0"></div>
+ <div id="g-list"></div>
+</section>
+
+<section id="notas">
+ <div class="card"><div class="row"><input id="n-t" placeholder="Título"></div><textarea id="n-b" placeholder="Escribe tu nota" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="n-add">Guardar nota</button></div></div>
+ <div id="n-list"></div>
+</section>
+
+<section id="calendario">
+ <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><button class="btn" id="c-p" aria-label="Mes anterior">&lt;</button><strong id="c-h"></strong><button class="btn" id="c-n" aria-label="Mes siguiente">&gt;</button></div>
+ <div class="cal" id="c-g"></div>
+ <div class="card" style="margin-top:12px"><div id="c-d" class="mut" style="margin-bottom:8px"></div><div class="row"><input id="c-e" placeholder="Evento (ej. Cita taller)"><button class="btn" id="c-add">Añadir</button></div><div id="c-l"></div></div>
+</section>
+
+<section id="recordatorios">
+ <div class="card"><div class="row"><input id="r-t" placeholder="Qué quieres recordar (ej. ITV)"><input type="datetime-local" id="r-d" aria-label="Fecha y hora"><button class="btn" id="r-add">Crear</button></div></div>
+ <div id="r-list"></div>
+</section>
+
+<section id="copia">
+ <div class="card"><strong>Copia de seguridad</strong><p class="mut">Tus datos están solo en este dispositivo. Descarga una copia para guardarla o pasarla a otro móvil u ordenador.</p>
+ <div class="row"><button class="btn" id="b-exp">Descargar copia</button><button class="btn" id="b-imp">Importar copia</button><input type="file" id="b-f" accept="application/json" hidden></div><p class="mut" id="b-m"></p></div>
+ <div class="card"><strong>Instalar como app</strong><p class="mut">En Android (Chrome): menú ⋮ y "Instalar aplicación". En iPhone (Safari): botón compartir y "Añadir a pantalla de inicio".</p></div>
+</section>
+
+<section id="coche">
+ <div class="card"><span class="soon">PRÓXIMAMENTE</span><p>Aquí irá tu coche en 3D: pintura, llantas, suspensión, interior, faros y escapes.</p></div>
+</section>
+
+</main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const CATS=["Gasolina","Seguro","Taller","Mantenimiento","Neumáticos","ITV","Impuestos","Aparcamiento","Peajes","Lavado","Accesorios","Multas","Comida","Ocio","Compras","Hogar","Salud","Suscripciones","Viajes","Otros"];
+const KEY="garaje-v1";
+let S={g:[],n:[],e:[],r:[]};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=n=>n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+// navegación
+const TABS=[["gastos","Gastos"],["notas","Notas"],["calendario","Calendario"],["recordatorios","Avisos"],["copia","Copia"],["coche","Coche 3D"]];
+$("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+function go(t){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));location.hash=t}
+$("#nav").onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)};
+
+// gastos
+$("#g-c").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("#g-f").value=iso(new Date());$("#g-m").value=iso(new Date()).slice(0,7);
+function gastos(){
+ const Y=$("#g-v").value==="y",m=Y?String($("#g-y").value):$("#g-m").value;$("#g-m").style.display=Y?"none":"";$("#g-y").style.display=Y?"":"none";$("#g-tl").textContent=Y?"Total del año":"Total del mes";const L=S.g.filter(x=>x.f.startsWith(m)).sort((a,b)=>b.f.localeCompare(a.f));
+ const tot=L.reduce((s,x)=>s+x.i,0);$("#g-t").textContent=eur(tot);
+ const by={};L.forEach(x=>by[x.c]=(by[x.c]||0)+x.i);
+ const mx=Math.max(1,...Object.values(by));
+ $("#g-bars").innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row" style="justify-content:space-between"><span>${esc(c)}</span><span>${eur(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%"></i></div>`).join("")||'<p class="mut">Sin gastos en este periodo. Añade el primero arriba.</p>';
+ if(Y&&L.length){const mm=Array(12).fill(0);L.forEach(x=>mm[+x.f.slice(5,7)-1]+=x.i);const M=Math.max(...mm);$("#g-bars").innerHTML+='<p class="mut">Por meses</p>'+mm.map((v,k)=>`<div class="row" style="justify-content:space-between"><span>${new Date(2000,k,1).toLocaleDateString("es-ES",{month:"long"})}</span><span>${eur(v)}</span></div><div class="bar"><i style="width:${v/M*100}%;background:var(--warn)"></i></div>`).join("")}
+ $("#g-list").innerHTML=L.map(x=>`<div class="item"><div><strong>${eur(x.i)}</strong> ${esc(x.c)}${x.d?" · "+esc(x.d):""}<div class="mut">${x.f.split("-").reverse().join("/")}</div></div><button class="x" data-del="${x.id}" aria-label="Borrar">✕</button></div>`).join("");
+ $("#g-dl").innerHTML=[...new Set(S.g.filter(x=>x.c===$("#g-c").value&&x.d).map(x=>x.d))].map(d=>`<option value="${esc(d)}">`).join("");
+}
+$("#g-add").onclick=()=>{const i=parseFloat($("#g-i").value);if(!(i>0)||!$("#g-f").value){$("#g-i").focus();return}
+ S.g.push({id:id(),f:$("#g-f").value,i,c:$("#g-c").value,d:$("#g-d").value.trim()});save();$("#g-i").value="";$("#g-d").value="";$("#g-m").value=$("#g-f").value.slice(0,7);$("#g-y").value=$("#g-f").value.slice(0,4);gastos()};
+$("#g-m").onchange=gastos;$("#g-y").value=new Date().getFullYear();$("#g-y").onchange=gastos;$("#g-v").onchange=gastos;$("#g-c").onchange=gastos;
+$("#g-list").onclick=e=>{const d=e.target.dataset.del;if(d){S.g=S.g.filter(x=>x.id!==d);save();gastos()}};
+
+// notas
+function notas(){$("#n-list").innerHTML=S.n.slice().reverse().map(n=>`<div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(n.t||"Sin título")}</strong><button class="x" data-del="${n.id}" aria-label="Borrar">✕</button></div><textarea data-ed="${n.id}">${esc(n.b)}</textarea></div>`).join("")||'<p class="mut">Todavía no hay notas.</p>'}
+$("#n-add").onclick=()=>{const t=$("#n-t").value.trim(),b=$("#n-b").value.trim();if(!t&&!b)return;S.n.push({id:id(),t,b});save();$("#n-t").value="";$("#n-b").value="";notas()};
+$("#n-list").onclick=e=>{const d=e.target.dataset.del;if(d){S.n=S.n.filter(x=>x.id!==d);save();notas()}};
+$("#n-list").onchange=e=>{const n=S.n.find(x=>x.id===e.target.dataset.ed);if(n){n.b=e.target.value;save()}};
+
+// calendario
+let cy=new Date().getFullYear(),cm=new Date().getMonth(),cs=iso(new Date());
+function cal(){
+ $("#c-h").textContent=new Date(cy,cm,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+ const off=(new Date(cy,cm,1).getDay()+6)%7,dim=new Date(cy,cm+1,0).getDate(),today=iso(new Date());
+ let h=["L","M","X","J","V","S","D"].map(d=>`<b>${d}</b>`).join("")+"<span></span>".repeat(off);
+ for(let d=1;d<=dim;d++){const k=iso(new Date(cy,cm,d));h+=`<button data-d="${k}" class="${k===cs?"sel ":""}${k===today?"today ":""}${S.e.some(e=>e.d===k)?"ev":""}">${d}</button>`}
+ $("#c-g").innerHTML=h;
+ $("#c-d").textContent=cs.split("-").reverse().join("/");
+ $("#c-l").innerHTML=S.e.filter(e=>e.d===cs).map(e=>`<div class="item"><span>${esc(e.t)}</span><button class="x" data-del="${e.id}" aria-label="Borrar">✕</button></div>`).join("")||'<p class="mut">Sin eventos este día.</p>';
+}
+$("#c-p").onclick=()=>{cm--;if(cm<0){cm=11;cy--}cal()};$("#c-n").onclick=()=>{cm++;if(cm>11){cm=0;cy++}cal()};
+$("#c-g").onclick=e=>{if(e.target.dataset.d){cs=e.target.dataset.d;cal()}};
+$("#c-add").onclick=()=>{const t=$("#c-e").value.trim();if(!t)return;S.e.push({id:id(),d:cs,t});save();$("#c-e").value="";cal()};
+$("#c-l").onclick=e=>{const d=e.target.dataset.del;if(d){S.e=S.e.filter(x=>x.id!==d);save();cal()}};
+
+// recordatorios (cuenta atrás)
+function rec(){
+ const now=Date.now();
+ $("#r-list").innerHTML=S.r.slice().sort((a,b)=>a.w-b.w).map(r=>{let s=Math.abs(r.w-now)/1000|0;const past=r.w<now,d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0,c=s%60;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(r.t)}</strong><button class="x" data-del="${r.id}" aria-label="Borrar">✕</button></div><div class="cd ${past?"past":""}">${past?"Hace ":"Faltan "}${d}d ${h}h ${m}m ${c}s</div><div class="mut">${new Date(r.w).toLocaleString("es-ES",{dateStyle:"medium",timeStyle:"short"})}</div></div>`}).join("")||'<p class="mut">Crea un aviso con fecha y verás la cuenta atrás.</p>'}
+$("#r-add").onclick=()=>{const t=$("#r-t").value.trim(),w=new Date($("#r-d").value).getTime();if(!t||isNaN(w))return;S.r.push({id:id(),t,w});save();$("#r-t").value="";rec()};
+$("#r-list").onclick=e=>{const d=e.target.dataset.del;if(d){S.r=S.r.filter(x=>x.id!==d);save();rec()}};
+setInterval(()=>{if($("#recordatorios").classList.contains("on"))rec()},1000);
+
+$("#b-exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="garaje-copia-"+iso(new Date())+".json";a.click();$("#b-m").textContent="Copia descargada."};
+$("#b-imp").onclick=()=>$("#b-f").click();
+$("#b-f").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!confirm("Esto reemplazará los datos actuales. ¿Continuar?"))return;S=Object.assign({g:[],n:[],e:[],r:[]},x);save();gastos();notas();cal();rec();$("#b-m").textContent="Copia importada."}catch(err){$("#b-m").textContent="Archivo no válido."}};r.readAsText(f)};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+gastos();notas();cal();rec();go(location.hash.slice(1)||"gastos");
+</script>
+</body>
+</html>
